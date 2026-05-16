@@ -1,0 +1,47 @@
+package transaction
+
+import "errors"
+
+var (
+	ErrTitleRequired      = errors.New("title is required")
+	ErrAmountMustPositive = errors.New("amount must be positive")
+	ErrInvalidType        = errors.New("invalid transaction type")
+)
+
+type Service struct {
+	repo *Repository
+}
+
+func NewService(repo *Repository) *Service {
+	return &Service{
+		repo: repo,
+	}
+}
+
+func (s *Service) GetTransactions() []Transaction {
+	return s.repo.FindAll()
+}
+
+func (s *Service) CreateTransaction(req CreateTransactionRequest) (Transaction, error) {
+	if req.Title == "" {
+		return Transaction{}, ErrTitleRequired
+	}
+
+	if req.Amount <= 0 {
+		return Transaction{}, ErrAmountMustPositive
+	}
+
+	if req.Type != Income && req.Type != Expense {
+		return Transaction{}, ErrInvalidType
+	}
+
+	tx := Transaction{
+		Title:       req.Title,
+		Amount:      req.Amount,
+		Type:        req.Type,
+		CategoryID:  req.CategoryID,
+		Description: req.Description,
+	}
+
+	return s.repo.Create(tx), nil
+}

@@ -11,7 +11,10 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
 
-	transactionHandler := transaction.NewHandler()
+	transactionRepository := transaction.NewRepository()
+	transactionService := transaction.NewService(transactionRepository)
+	transactionHandler := transaction.NewHandler(transactionService)
+
 	transaction.RegisterRoutes(mux, transactionHandler)
 
 	log.Println("server started :8080")
