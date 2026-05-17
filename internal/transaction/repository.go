@@ -38,6 +38,15 @@ func (r *Repository) FindAll() []Transaction {
 	return r.transactions
 }
 
+func (r *Repository) FindByID(id int) (Transaction, error) {
+	for _, tx := range r.transactions {
+		if tx.ID == id {
+			return tx, nil
+		}
+	}
+	return Transaction{}, ErrorTransactionNotFound
+}
+
 func (r *Repository) Create(tx Transaction) Transaction {
 	tx.ID = r.nextID
 	r.nextID++
@@ -45,4 +54,19 @@ func (r *Repository) Create(tx Transaction) Transaction {
 	r.transactions = append(r.transactions, tx)
 
 	return tx
+}
+
+func (r *Repository) Delete(id int) error {
+	for index, tx := range r.transactions {
+		if tx.ID == id {
+			r.transactions = append(
+				r.transactions[:index],
+				r.transactions[index+1:]...,
+			)
+
+			return nil
+		}
+	}
+
+	return ErrorTransactionNotFound
 }

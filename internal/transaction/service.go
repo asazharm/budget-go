@@ -22,6 +22,10 @@ func (s *Service) GetTransactions() []Transaction {
 	return s.repo.FindAll()
 }
 
+func (s *Service) GetTransactionByID(id int) (Transaction, error) {
+	return s.repo.FindByID(id)
+}
+
 func (s *Service) CreateTransaction(req CreateTransactionRequest) (Transaction, error) {
 	if req.Title == "" {
 		return Transaction{}, ErrTitleRequired
@@ -44,4 +48,8 @@ func (s *Service) CreateTransaction(req CreateTransactionRequest) (Transaction, 
 	}
 
 	return s.repo.Create(tx), nil
+}
+
+func (s *Service) DeleteTransaction(id int) error {
+	return s.repo.Delete(id)
 }

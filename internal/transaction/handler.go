@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 )
 
 type Handler struct {
@@ -20,6 +21,26 @@ func (h *Handler) GetTransactions(w http.ResponseWriter, r *http.Request) {
 	transactions := h.service.GetTransactions()
 
 	writeJSON(w, http.StatusOK, transactions)
+}
+
+func (h *Handler) GetTransactionByID(w http.ResponseWriter, r *http.Request) {
+	id, err := getIDFromRequest(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid transaction id")
+	}
+
+	tx, err := h.service.GetTransactionByID(id)
+	if err != nil {
+		if errors.Is(err, ErrorTransactionNotFound) {
+			writeError(w, http.StatusNotFound, "transaction not found")
+			return
+		}
+
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, tx)
 }
 
 func (h *Handler) CreateTransaction(w http.ResponseWriter, r *http.Request) {
@@ -46,6 +67,37 @@ func (h *Handler) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, tx)
+}
+
+func (h *Handler) DeleteTransaction(w http.ResponseWriter, r *http.Request) {
+	id, err := getIDFromRequest(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid transaction id")
+		return
+	}
+
+	err = h.service.DeleteTransaction(id)
+	if err != nil {
+		if errors.Is(err, ErrorTransactionNotFound) {
+			writeError(w, http.StatusNotFound, "transaction not found")
+			return
+		}
+
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func getIDFromRequest(r *http.Request) (int, error) {
+	idParam := r.PathValue("id")
+
+	id, err := strconv.Atoi(idParam)
+	if err != nil {
+		return 0, err
+	}
+
+	return id, nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {
