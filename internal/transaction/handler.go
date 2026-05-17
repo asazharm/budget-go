@@ -69,6 +69,41 @@ func (h *Handler) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, tx)
 }
 
+func (h *Handler) UpdateTransaction(w http.ResponseWriter, r *http.Request) {
+	id, err := getIDFromRequest(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid transaction id")
+		return
+	}
+
+	var req UpdateTransactionRequest
+
+	err = json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+	}
+
+	tx, err := h.service.UpdateTransaction(id, req)
+	if err != nil {
+		if errors.Is(err, ErrorTransactionNotFound) {
+			writeError(w, http.StatusNotFound, "transaction not found ")
+			return
+		}
+
+		if errors.Is(err, ErrTitleRequired) ||
+			errors.Is(err, ErrAmountMustPositive) ||
+			errors.Is(err, ErrInvalidType) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, tx)
+}
+
 func (h *Handler) DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 	id, err := getIDFromRequest(r)
 	if err != nil {

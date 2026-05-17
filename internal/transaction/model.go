@@ -23,3 +23,11 @@ type CreateTransactionRequest struct {
 	CategoryID  int             `json:"category_id"`
 	Description string          `json:"description"`
 }
+
+type UpdateTransactionRequest struct {
+	Title       *string          `json:"title"`
+	Amount      *int             `json:"amount"`
+	Type        *TransactionType `json:"type"`
+	CategoryID  *int             `json:"category_id"`
+	Description *string          `json:"description"`
+}

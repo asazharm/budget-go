@@ -56,6 +56,19 @@ func (r *Repository) Create(tx Transaction) Transaction {
 	return tx
 }
 
+func (r *Repository) Update(id int, tx Transaction) (Transaction, error) {
+	for index, existingTx := range r.transactions {
+		if existingTx.ID == id {
+			tx.ID = id
+			r.transactions[index] = tx
+
+			return tx, nil
+		}
+	}
+
+	return Transaction{}, ErrorTransactionNotFound
+}
+
 func (r *Repository) Delete(id int) error {
 	for index, tx := range r.transactions {
 		if tx.ID == id {
