@@ -1,8 +1,8 @@
 package main
 
 import (
+	"budget-app-api-fs/internal/response"
 	"budget-app-api-fs/internal/transaction"
-	"encoding/json"
 	"log"
 	"net/http"
 )
@@ -26,9 +26,7 @@ func main() {
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	json.NewEncoder(w).Encode(map[string]string{
+	response.JSON(w, http.StatusOK, map[string]string{
 		"status": "ok",
 	})
 }
