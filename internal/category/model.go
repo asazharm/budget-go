@@ -1,5 +1,7 @@
 package category
 
+import "time"
+
 type CategoryType string
 
 const (
@@ -8,9 +10,10 @@ const (
 )
 
 type Category struct {
-	ID   int          `json:"id"`
-	Name string       `json:"name"`
-	Type CategoryType `json:"type"`
+	ID        int          `json:"id"`
+	Name      string       `json:"name"`
+	Type      CategoryType `json:"type"`
+	CreatedAt time.Time    `json:"createdAt"`
 }
 
 type CreateCategoryRequest struct {

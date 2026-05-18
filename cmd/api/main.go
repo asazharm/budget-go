@@ -33,7 +33,7 @@ func main() {
 
 	transaction.RegisterRoutes(mux, transactionHandler)
 
-	categoryRepository := category.NewRepository()
+	categoryRepository := category.NewRepository(db)
 	categoryService := category.NewService(categoryRepository)
 	categoryHandler := category.NewHandler(categoryService)
 

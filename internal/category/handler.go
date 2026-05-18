@@ -19,7 +19,11 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) GetCategories(w http.ResponseWriter, r *http.Request) {
-	categories := h.service.GetCategories()
+	categories, err := h.service.GetCategories(r.Context())
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
 
 	response.JSON(w, http.StatusOK, categories)
 }
@@ -30,7 +34,7 @@ func (h *Handler) GetCategoryByID(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "invalid category id")
 	}
 
-	ctg, err := h.service.GetCategoryByID(id)
+	ctg, err := h.service.GetCategoryByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrorCategoryNotFound) {
 			response.Error(w, http.StatusNotFound, "category not found")
@@ -53,7 +57,7 @@ func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctg, err := h.service.CreateCategory(req)
+	ctg, err := h.service.CreateCategory(r.Context(), req)
 	if err != nil {
 		if errors.Is(err, ErrorNameRequired) || errors.Is(err, ErrorInvalidType) {
 			response.Error(w, http.StatusBadRequest, err.Error())
@@ -66,55 +70,55 @@ func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusOK, ctg)
 }
 
-func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
-	id, err := getIDFromRequest(r)
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "invalid category id")
-	}
-	var req UpdateCategoryRequest
+// func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
+// 	id, err := getIDFromRequest(r)
+// 	if err != nil {
+// 		response.Error(w, http.StatusBadRequest, "invalid category id")
+// 	}
+// 	var req UpdateCategoryRequest
 
-	err = json.NewDecoder(r.Body).Decode(&req)
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "invalid request body")
-	}
+// 	err = json.NewDecoder(r.Body).Decode(&req)
+// 	if err != nil {
+// 		response.Error(w, http.StatusBadRequest, "invalid request body")
+// 	}
 
-	ctg, err := h.service.UpdateCategory(id, req)
-	if err != nil {
-		if errors.Is(err, ErrorCategoryNotFound) {
-			response.Error(w, http.StatusNotFound, "category not found")
-			return
-		}
+// 	ctg, err := h.service.UpdateCategory(id, req)
+// 	if err != nil {
+// 		if errors.Is(err, ErrorCategoryNotFound) {
+// 			response.Error(w, http.StatusNotFound, "category not found")
+// 			return
+// 		}
 
-		if errors.Is(err, ErrorNameRequired) || errors.Is(err, ErrorInvalidType) {
-			response.Error(w, http.StatusBadRequest, err.Error())
-			return
-		}
+// 		if errors.Is(err, ErrorNameRequired) || errors.Is(err, ErrorInvalidType) {
+// 			response.Error(w, http.StatusBadRequest, err.Error())
+// 			return
+// 		}
 
-		response.Error(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
+// 		response.Error(w, http.StatusInternalServerError, "internal server error")
+// 		return
+// 	}
 
-	response.JSON(w, http.StatusOK, ctg)
-}
+// 	response.JSON(w, http.StatusOK, ctg)
+// }
 
-func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
-	id, err := getIDFromRequest(r)
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "invalid category id")
-	}
+// func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
+// 	id, err := getIDFromRequest(r)
+// 	if err != nil {
+// 		response.Error(w, http.StatusBadRequest, "invalid category id")
+// 	}
 
-	err = h.service.DeleteCategory(id)
-	if err != nil {
-		if errors.Is(err, ErrorCategoryNotFound) {
-			response.Error(w, http.StatusNotFound, err.Error())
-			return
-		}
+// 	err = h.service.DeleteCategory(id)
+// 	if err != nil {
+// 		if errors.Is(err, ErrorCategoryNotFound) {
+// 			response.Error(w, http.StatusNotFound, err.Error())
+// 			return
+// 		}
 
-		response.Error(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
+// 		response.Error(w, http.StatusInternalServerError, "internal server error")
+// 		return
+// 	}
+// 	w.WriteHeader(http.StatusNoContent)
+// }
 
 func getIDFromRequest(r *http.Request) (int, error) {
 	idParam := r.PathValue("id")

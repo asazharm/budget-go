@@ -1,77 +1,123 @@
 package category
 
-import "errors"
+import (
+	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
 
 var ErrorCategoryNotFound = errors.New("category not found")
 
 type Repository struct {
-	categories []Category
-	nextID     int
+	db *pgxpool.Pool
 }
 
-func NewRepository() *Repository {
+func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{
-		categories: []Category{
-
-			{
-				ID:   1,
-				Name: "Salary",
-				Type: Income,
-			},
-			{
-				ID:   2,
-				Name: "Rent",
-				Type: Expense,
-			},
-		},
-		nextID: 3,
+		db: db,
 	}
 }
 
-func (r *Repository) FindAll() []Category {
-	return r.categories
-}
+func (r *Repository) FindAll(ctx context.Context) ([]Category, error) {
+	rows, err := r.db.Query(ctx, `
+	    SELECT id, name, type, created_at
+		FROM categories
+		ORDER BY id ASC
+    `)
 
-func (r *Repository) FindByID(id int) (Category, error) {
-	for _, ctg := range r.categories {
-		if ctg.ID == id {
-			return ctg, nil
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	categories := []Category{}
+
+	for rows.Next() {
+		var category Category
+		err := rows.Scan(
+			&category.ID,
+			&category.Name,
+			&category.Type,
+			&category.CreatedAt,
+		)
+		if err != nil {
+			return nil, err
 		}
+
+		categories = append(categories, category)
 	}
 
-	return Category{}, ErrorCategoryNotFound
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return categories, nil
 }
 
-func (r *Repository) Create(ctg Category) Category {
-	ctg.ID = r.nextID
-	r.nextID++
+func (r *Repository) FindByID(ctx context.Context, id int) (Category, error) {
+	var category Category
 
-	r.categories = append(r.categories, ctg)
-
-	return ctg
-}
-
-func (r *Repository) Update(id int, ctg Category) (Category, error) {
-	for index, existingCtg := range r.categories {
-		if existingCtg.ID == id {
-			ctg.ID = id
-			r.categories[index] = ctg
-
-			return ctg, nil
+	err := r.db.QueryRow(ctx, `
+        SELECT id, name, type, created_at
+        FROM categories
+        WHERE id = $1
+        `, id).Scan(
+		&category.ID,
+		&category.Name,
+		&category.Type,
+		&category.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Category{}, ErrorCategoryNotFound
 		}
-	}
 
-	return Category{}, ErrorCategoryNotFound
+		return Category{}, err
+	}
+	return category, nil
 }
 
-func (r *Repository) Delete(id int) error {
-	for index, ctg := range r.categories {
-		if ctg.ID == id {
-			r.categories = append(r.categories[:index], r.categories[index+1:]...)
+func (r *Repository) Create(ctx context.Context, category Category) (Category, error) {
+    err := r.db.QueryRow(ctx, `
 
-			return nil
-		}
+		INSERT INTO categories (name, type)
+		VALUES ($1, $2)
+		RETURNING id, name, type, created_at
+	`, category.Name, category.Type).Scan(
+		&category.ID,
+		&category.Name,
+		&category.Type,
+		&category.CreatedAt,
+	)
+	if err != nil {
+		return Category{}, err
 	}
-
-	return ErrorCategoryNotFound
+	return category, nil
 }
+
+// func (r *Repository) Update(id int, ctg Category) (Category, error) {
+// 	for index, existingCtg := range r.categories {
+// 		if existingCtg.ID == id {
+// 			ctg.ID = id
+// 			r.categories[index] = ctg
+
+// 			return ctg, nil
+// 		}
+// 	}
+
+// 	return Category{}, ErrorCategoryNotFound
+// }
+
+// func (r *Repository) Delete(id int) error {
+// 	for index, ctg := range r.categories {
+// 		if ctg.ID == id {
+// 			r.categories = append(r.categories[:index], r.categories[index+1:]...)
+
+// 			return nil
+// 		}
+// 	}
+
+// 	return ErrorCategoryNotFound
+// }
