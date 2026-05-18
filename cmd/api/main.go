@@ -1,6 +1,7 @@
 package main
 
 import (
+	"budget-app-api-fs/internal/category"
 	"budget-app-api-fs/internal/response"
 	"budget-app-api-fs/internal/transaction"
 	"log"
@@ -16,6 +17,12 @@ func main() {
 	transactionHandler := transaction.NewHandler(transactionService)
 
 	transaction.RegisterRoutes(mux, transactionHandler)
+
+	categoryRepository := category.NewRepository()
+	categoryService := category.NewService(categoryRepository)
+	categoryHandler := category.NewHandler(categoryService)
+
+	category.RegisterRoutes(mux, categoryHandler)
 
 	log.Println("server started :8080")
 
