@@ -26,7 +26,6 @@ func (r *Repository) FindAll(ctx context.Context) ([]Category, error) {
 		FROM categories
 		ORDER BY id ASC
     `)
-
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +79,7 @@ func (r *Repository) FindByID(ctx context.Context, id int) (Category, error) {
 }
 
 func (r *Repository) Create(ctx context.Context, category Category) (Category, error) {
-    err := r.db.QueryRow(ctx, `
+	err := r.db.QueryRow(ctx, `
 
 		INSERT INTO categories (name, type)
 		VALUES ($1, $2)
@@ -97,27 +96,37 @@ func (r *Repository) Create(ctx context.Context, category Category) (Category, e
 	return category, nil
 }
 
-// func (r *Repository) Update(id int, ctg Category) (Category, error) {
-// 	for index, existingCtg := range r.categories {
-// 		if existingCtg.ID == id {
-// 			ctg.ID = id
-// 			r.categories[index] = ctg
+func (r *Repository) Update(ctx context.Context, id int, category Category) (Category, error) {
+	err := r.db.QueryRow(ctx, `
+		UPDATE categories
+		SET name = $1, type = $2
+		WHERE id = $3
+		RETURNING id, name, type, created_at
+	`, category.Name, category.Type, id).Scan(
+		&category.ID,
+		&category.Name,
+		&category.Type,
+		&category.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Category{}, ErrorCategoryNotFound
+		}
+		return Category{}, err
+	}
+	return category, nil
+}
 
-// 			return ctg, nil
-// 		}
-// 	}
-
-// 	return Category{}, ErrorCategoryNotFound
-// }
-
-// func (r *Repository) Delete(id int) error {
-// 	for index, ctg := range r.categories {
-// 		if ctg.ID == id {
-// 			r.categories = append(r.categories[:index], r.categories[index+1:]...)
-
-// 			return nil
-// 		}
-// 	}
-
-// 	return ErrorCategoryNotFound
-// }
+func (r *Repository) Delete(ctx context.Context, id int) error {
+	commandTag, err := r.db.Exec(ctx, `
+		DELETE FROM categories
+		WHERE id = $1
+	`, id)
+	if err != nil {
+		return err
+	}
+	if commandTag.RowsAffected() == 0 {
+		return ErrorCategoryNotFound
+	}
+	return nil
+}

@@ -45,31 +45,31 @@ func (s *Service) CreateCategory(ctx context.Context, req CreateCategoryRequest)
 	return s.repo.Create(ctx, category)
 }
 
-// func (s *Service) UpdateCategory(id int, req UpdateCategoryRequest) (Category, error) {
-// 	ctg, err := s.repo.FindByID(id) //check if needed
-// 	if err != nil {
-// 		return Category{}, ErrorCategoryNotFound
-// 	}
+func (s *Service) UpdateCategory(ctx context.Context, id int, req UpdateCategoryRequest) (Category, error) {
+	ctg, err := s.repo.FindByID(ctx, id) // check if needed
+	if err != nil {
+		return Category{}, ErrorCategoryNotFound
+	}
 
-// 	if req.Name != nil {
-// 		if *req.Name == "" {
-// 			return Category{}, ErrorNameRequired
-// 		}
+	if req.Name != nil {
+		if *req.Name == "" {
+			return Category{}, ErrorNameRequired
+		}
 
-// 		ctg.Name = *req.Name
-// 	}
+		ctg.Name = *req.Name
+	}
 
-// 	if req.Type != nil {
-// 		if *req.Type != Income && *req.Type != Expense {
-// 			return Category{}, ErrorInvalidType
-// 		}
+	if req.Type != nil {
+		if *req.Type != Income && *req.Type != Expense {
+			return Category{}, ErrorInvalidType
+		}
 
-// 		ctg.Type = *req.Type
-// 	}
+		ctg.Type = *req.Type
+	}
 
-// 	return s.repo.Update(id, ctg)
-// }
+	return s.repo.Update(ctx, id, ctg)
+}
 
-// func (s *Service) DeleteCategory(id int) error {
-// 	return s.repo.Delete(id)
-// }
+func (s *Service) DeleteCategory(ctx context.Context, id int) error {
+	return s.repo.Delete(ctx, id)
+}
